@@ -1,0 +1,32 @@
+# Secrets & environment variables (NEVER commit real keys!)
+.env
+*.env
+!.env.example
+!*.env.example
+
+# Python virtual environments & bytecode
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Local SQLite databases & journals (private history/notes/facts)
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Generated runtime artifacts & logs
+my-jarvis/workspace/
+*.log
+*.tmp
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

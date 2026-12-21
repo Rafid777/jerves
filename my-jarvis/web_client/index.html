@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#030712" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="description" content="Personal JARVIS v3 animated HUD voice assistant for Windows and Xiaomi HyperOS." />
+  <title>JARVIS // HUD</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-state="idle">
+  <!-- Subtle atmospheric sci-fi grid & scanlines -->
+  <div class="hud-backdrop" aria-hidden="true"></div>
+  <div class="hud-scanlines" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Top Slim HUD Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-glyph" aria-hidden="true">
+          <span></span>
+        </div>
+        <div class="brand-copy">
+          <h1>JARVIS <span class="hud-tag">MK III</span></h1>
+          <div class="status-line-top">
+            <span id="agentPill" class="pill pill-offline">
+              <span class="dot"></span>
+              <span id="agentPillText">Laptop Offline</span>
+            </span>
+            <span id="telInline" class="tel-inline hidden"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="artifactsBtn" class="hud-icon-btn" type="button" title="Generated Artifacts" aria-label="Artifacts">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 18 22 12 16 6"/>
+            <polyline points="8 6 2 12 8 18"/>
+          </svg>
+          <span id="artifactBadge" class="badge hidden">0</span>
+        </button>
+        <button id="drawerBtn" class="hud-icon-btn" type="button" title="Transcript &amp; Activity" aria-label="Transcript">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+        </button>
+        <button id="hubBtn" class="hud-icon-btn" type="button" title="Notes, Reminders &amp; Memory" aria-label="Memory Hub">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+            <path d="M2 17l10 5 10-5"/>
+            <path d="M2 12l10 5 10-5"/>
+          </svg>
+        </button>
+        <button id="settingsBtn" class="hud-icon-btn" type="button" title="Settings" aria-label="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Destructive Action Confirmation Banner -->
+    <section id="confirmBanner" class="confirm-banner hidden" role="alert">
+      <div class="confirm-copy">
+        <strong>SECURITY OVERRIDE REQUIRED</strong>
+        <p id="confirmSummary"></p>
+      </div>
+      <div class="confirm-actions">
+        <button id="confirmCancelBtn" class="btn btn-ghost" type="button">Cancel</button>
+        <button id="confirmApproveBtn" class="btn btn-danger" type="button">Confirm</button>
+      </div>
+    </section>
+
+    <!-- Focused Center Stage: Reactor Core + Live Waveform + Latest Response -->
+    <main class="hud-stage">
+      <div class="core-stage">
+        <div class="reactor-shell" id="reactorShell">
+          <!-- Concentric rotating SVG HUD rings -->
+          <svg class="reactor-svg" viewBox="0 0 260 260" aria-hidden="true">
+            <circle class="ring-track" cx="130" cy="130" r="118" />
+            <circle class="ring-outer" cx="130" cy="130" r="112" stroke-dasharray="48 16 14 16 90 18" />
+            <circle class="ring-mid" cx="130" cy="130" r="96" stroke-dasharray="6 8" />
+            <circle class="ring-inner" cx="130" cy="130" r="78" stroke-dasharray="70 30 22 30" />
+          </svg>
+
+          <!-- Canvas reactive halo -->
+          <canvas id="reactorCanvas" class="reactor-canvas" width="280" height="280" aria-hidden="true"></canvas>
+
+          <!-- Core Push-to-Talk Button -->
+          <button id="pttBtn" class="core-btn" type="button" aria-label="Push to talk microphone">
+            <span class="core-glow" aria-hidden="true"></span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" y1="19" x2="12" y2="23"/>
+              <line x1="8" y1="23" x2="16" y2="23"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="state-readout">
+          <span id="stateText" class="state-label">SYSTEM READY</span>
+          <span id="stateHint" class="state-hint">Hold orb or Space to speak</span>
+        </div>
+
+        <!-- Live Audio Bar Meter -->
+        <canvas id="waveCanvas" class="wave-canvas" width="360" height="44" aria-hidden="true"></canvas>
+      </div>
+
+      <!-- Latest Response Glass Card -->
+      <section class="response-card glass" aria-live="polite">
+        <div id="latestUserLine" class="latest-user hidden"></div>
+        <div id="latestReplyText" class="latest-reply">
+          Online and at your service. Ask in English or Banglish, request a webpage as HTML, or control your laptop directly.
+        </div>
+        <div id="latestActions" class="action-chips"></div>
+        <div class="response-footer">
+          <span id="latestMeta" class="meta-text">STANDBY</span>
+          <div class="response-btns">
+            <button id="replayLatestBtn" class="mini-btn hidden" type="button">Replay</button>
+            <button id="openLatestDrawerBtn" class="mini-btn" type="button">Log</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Inline Latest Artifact Strip (auto-shown when files are created) -->
+      <section id="latestArtifactStrip" class="artifact-strip glass hidden"></section>
+    </main>
+
+    <!-- Bottom Command Dock -->
+    <footer class="command-dock glass">
+      <!-- Mode Controls Row -->
+      <div class="dock-controls">
+        <div class="segmented" role="radiogroup" aria-label="Device target">
+          <button class="seg-btn active" data-target="auto" type="button">Auto</button>
+          <button class="seg-btn" data-target="phone" type="button">Phone</button>
+          <button class="seg-btn" data-target="laptop" type="button">Laptop</button>
+        </div>
+
+        <div class="dock-toggles">
+          <button id="cameraToggleBtn" class="pill-btn" type="button" title="Attach camera snapshot">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+              <circle cx="12" cy="13" r="4"/>
+            </svg>
+            <span id="cameraBtnLabel">Cam</span>
+          </button>
+          <button id="modeToggleBtn" class="pill-btn" type="button" title="Toggle Hold vs Tap mic">Hold</button>
+        </div>
+      </div>
+
+      <!-- Hidden camera snapshot input for mobile HyperOS & desktop -->
+      <input id="cameraInput" type="file" accept="image/*" capture="environment" class="hidden" />
+
+      <!-- Snapshot preview chip -->
+      <div id="snapshotPreview" class="snapshot-chip hidden">
+        <img id="snapshotThumb" alt="Attached snapshot" />
+        <span>Snapshot attached</span>
+        <button id="clearSnapshotBtn" type="button" aria-label="Remove snapshot">×</button>
+      </div>
+
+      <!-- Quick Command Chips -->
+      <div class="quick-strip" role="toolbar" aria-label="Quick commands">
+        <button class="q-chip" data-quick="open_app" data-app="vscode" type="button">VS Code</button>
+        <button class="q-chip" data-prompt="Build a modern dark portfolio landing page as index.html" type="button">Build HTML</button>
+        <button class="q-chip" data-quick="media_play_pause" type="button">Play/Pause</button>
+        <button class="q-chip" data-quick="volume_down" type="button">Vol −</button>
+        <button class="q-chip" data-quick="volume_up" type="button">Vol +</button>
+        <button class="q-chip" data-prompt="What is on my laptop screen right now?" type="button">See Screen</button>
+        <button class="q-chip" data-prompt="What is the weather in Dhaka right now?" type="button">Weather</button>
+        <button class="q-chip q-warn" data-quick="lock_pc" type="button">Lock PC</button>
+      </div>
+
+      <!-- Text Input Command Bar -->
+      <form id="textForm" class="text-bar" autocomplete="off">
+        <input
+          id="textInput"
+          type="text"
+          placeholder="Type a command or ask JARVIS..."
+          enterkeyhint="send"
+          maxlength="4000"
+        />
+        <button id="sendBtn" class="send-btn" type="submit" aria-label="Send">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"/>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+          </svg>
+        </button>
+      </form>
+    </footer>
+  </div>
+
+  <!-- Collapsible Transcript / Activity Drawer -->
+  <aside id="transcriptDrawer" class="drawer hidden" aria-label="Transcript &amp; Activity">
+    <div class="drawer-backdrop" data-close="transcriptDrawer"></div>
+    <div class="drawer-panel">
+      <div class="drawer-header">
+        <h2>Activity &amp; Transcript</h2>
+        <div class="drawer-header-actions">
+          <button id="clearChatBtn" class="mini-btn" type="button">Clear</button>
+          <button class="close-btn" data-close="transcriptDrawer" type="button" aria-label="Close">×</button>
+        </div>
+      </div>
+      <div id="chatLog" class="drawer-body chat-list">
+        <p class="hint">No messages yet.</p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Generated Artifacts Drawer -->
+  <aside id="artifactsDrawer" class="drawer hidden" aria-label="Generated Artifacts">
+    <div class="drawer-backdrop" data-close="artifactsDrawer"></div>
+    <div class="drawer-panel">
+      <div class="drawer-header">
+        <h2>Generated Artifacts</h2>
+        <div class="drawer-header-actions">
+          <button id="refreshArtifactsBtn" class="mini-btn" type="button">Refresh</button>
+          <button class="close-btn" data-close="artifactsDrawer" type="button" aria-label="Close">×</button>
+        </div>
+      </div>
+      <div id="artifactsList" class="drawer-body items-list">
+        <p class="hint">No files generated yet. Ask JARVIS to build an HTML page or script!</p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Artifact Preview Modal -->
+  <div id="previewModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="previewTitle">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h2 id="previewTitle">Artifact Preview</h2>
+        <div class="drawer-header-actions">
+          <button id="previewCopyBtn" class="mini-btn" type="button">Copy</button>
+          <button id="previewDownloadBtn" class="mini-btn" type="button">Download</button>
+          <button id="previewOpenPcBtn" class="mini-btn" type="button">Open on PC</button>
+          <button class="close-btn" data-close="previewModal" type="button" aria-label="Close">×</button>
+        </div>
+      </div>
+      <div class="modal-body preview-body">
+        <iframe id="previewFrame" class="preview-frame hidden" sandbox="allow-scripts" title="HTML Preview"></iframe>
+        <pre id="previewCode" class="preview-code hidden"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Memory Hub Modal (Notes / Reminders / Facts) -->
+  <div id="hubModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="hubTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="hubTitle">Memory Core</h2>
+        <button class="close-btn" data-close="hubModal" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="hub-tabs">
+        <button class="hub-tab active" data-tab="notes" type="button">Notes</button>
+        <button class="hub-tab" data-tab="reminders" type="button">Reminders</button>
+        <button class="hub-tab" data-tab="facts" type="button">Facts</button>
+      </div>
+      <div class="modal-body">
+        <div id="tabNotes" class="hub-panel">
+          <form id="noteForm" class="stack-form">
+            <input id="noteTitleInput" type="text" placeholder="Title" maxlength="120" required />
+            <textarea id="noteContentInput" rows="2" placeholder="Details..." maxlength="4000" required></textarea>
+            <button class="btn btn-primary" type="submit">Add Note</button>
+          </form>
+          <div id="notesList" class="items-list"></div>
+        </div>
+        <div id="tabReminders" class="hub-panel hidden">
+          <form id="reminderForm" class="stack-form">
+            <input id="reminderTextInput" type="text" placeholder="Remind me to..." maxlength="300" required />
+            <input id="reminderMinsInput" type="number" min="0.5" max="10080" step="0.5" placeholder="Minutes from now" required />
+            <button class="btn btn-primary" type="submit">Schedule Reminder</button>
+          </form>
+          <div id="remindersList" class="items-list"></div>
+        </div>
+        <div id="tabFacts" class="hub-panel hidden">
+          <p class="hint">Long-term facts JARVIS recalls automatically across sessions.</p>
+          <div id="factsList" class="items-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="settingsTitle">System Settings</h2>
+        <button class="close-btn" data-close="settingsModal" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <label class="field">
+          <span>Backend URL</span>
+          <input id="serverUrlInput" type="url" placeholder="https://jarvis.yourdomain.com" />
+        </label>
+        <label class="field">
+          <span>API Key (Bearer Token)</span>
+          <input id="apiKeyInput" type="password" placeholder="Paste JARVIS_API_KEY from server/.env" />
+        </label>
+        <label class="field">
+          <span>Voice Personality</span>
+          <select id="voiceSelect">
+            <option value="">Auto (British / Bangla)</option>
+            <option value="en_british">British JARVIS (Ryan)</option>
+            <option value="en_female">US Neural Female (Aria)</option>
+            <option value="en_male">US Neural Male (Guy)</option>
+            <option value="bn_male">Bangla Male (Pradeep)</option>
+            <option value="bn_female">Bangla Female (Nabanita)</option>
+          </select>
+        </label>
+        <label class="toggle-field">
+          <span>Auto-play spoken replies</span>
+          <input id="autoplayToggle" type="checkbox" checked />
+        </label>
+        <label class="toggle-field">
+          <span>Sci-fi feedback chimes</span>
+          <input id="chimesToggle" type="checkbox" checked />
+        </label>
+        <p class="hint">Credentials stay strictly in your browser localStorage and connect only to your own JARVIS server.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-close="settingsModal" type="button">Cancel</button>
+        <button id="saveSettingsBtn" class="btn btn-primary" type="button">Save &amp; Connect</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>
